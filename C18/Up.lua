@@ -1035,7 +1035,7 @@ local GOLPES = {
 }
 local AREA = "photon wave"
 local FUGAS = {{"fly kubu", 125, 25, 25000, 2000}}
-local ATAQUES = {{"energy overload", 325, 45000}, {"android squad", 375, 45000}}
+local ATAQUES = {{"energy overload", 325, 45000}}
 
 -- o servidor manda vida e ki em % (maximo 100), nao da pra comparar com o custo da magia
 local function kiEmPorcento() return player:getMaxMana() <= 100 end
