@@ -47,7 +47,6 @@ local HUNTS = {
   {id = "250_GB_39", lv = 250, cidade = "Gardia", n = 8, nome = "Guardian Bear (Gardia)"},
   {id = "250_GB_40", lv = 250, cidade = "Gardia", n = 9, nome = "Guardian Bear (Gardia)"},
   {id = "250_GB_41", lv = 250, cidade = "Ruudo", n = 14, nome = "Guardian Bear (Ruudo)"},
-  {id = "300_HS_42", lv = 300, cidade = "Gardia", n = 5, nome = "Hell Scorpion (Gardia)"},
   {id = "350_GD_43", lv = 350, cidade = "City 17", n = 31, nome = "Ghost Demon (City 17)"},
   {id = "350_GD_44", lv = 350, cidade = "Gardia", n = 46, nome = "Ghost Demon (Gardia)"},
   {id = "350_GD_46", lv = 350, cidade = "Skull Valley", n = 40, nome = "Ghost Demon (Skull Valley)"},
@@ -77,6 +76,18 @@ local HUNTS = {
   {id = "500_SS_70", lv = 500, cidade = "Skull Valley", n = 37, nome = "Special Soldier (Skull Valley)"},
   {id = "500_SS_71", lv = 500, cidade = "Ruudo", n = 59, nome = "Special Soldier (Ruudo)"},
   {id = "500_HZ_72", lv = 500, cidade = "Snowtron", n = 59, nome = "Hell Zombie (Snowtron)"},
+  {id = "90_Z_100", lv = 90, cidade = "Namek", n = 35, nome = "Zarbon (Namek)"},
+  {id = "90_FE_102", lv = 90, cidade = nil, n = 6, nome = "Fire Elemental (Earth)"},
+  {id = "100_C_103", lv = 100, cidade = "Premia", n = 21, nome = "C18 (Premia)"},
+  {id = "150_GSM_104", lv = 150, cidade = "Ruudo", n = 20, nome = "Gohan SSJ2 MVP (Ruudo)"},
+  {id = "150_GSM_105", lv = 150, cidade = "Ruudo", n = 16, nome = "Gohan SSJ2 MVP (Ruudo)"},
+  {id = "150_TSM_106", lv = 150, cidade = "Ruudo", n = 11, nome = "Trunks SSJ2 MVP (Ruudo)"},
+  {id = "175_I_108", lv = 175, cidade = "Sand City", n = 28, nome = "Invader (Sand City)"},
+  {id = "200_SS_109", lv = 200, cidade = "Sand City", n = 47, nome = "San Shenron (Sand City)"},
+  {id = "250_TS_111", lv = 250, min = 270, cidade = "Tsufur", n = 14, nome = "Tsuful SSJ5 (Tsufur)"},
+  {id = "300_BS_112", lv = 250, min = 300, cidade = "Tsufur", n = 53, nome = "Broly SSJ5 (Tsufur)"},
+  {id = "350_SC_113", lv = 350, cidade = "Ruudo", n = 35, nome = "Soldier Cyborg (Ruudo)"},
+  {id = "350_AV_114", lv = 350, cidade = "Skull Valley", n = 21, nome = "Android V (Skull Valley)"},
 }
 local PARAR = 600 -- no 600 volta pra Earth e espera a quest
 local QUEIMA = 90 * 60 -- cidade onde player matou fica de lado por 90 min
@@ -306,7 +317,7 @@ Up.alvo = function()
   local melhor, nota
   for _, h in ipairs(HUNTS) do
     local pulada = (S.pular[h.id] or 0) > nivel
-    local pode = lista().tem["Hunt_" .. h.id] and nivel >= h.lv and nivel - h.lv <= 220 and not pulada and (temSet() or h.lv < 250)
+    local pode = lista().tem["Hunt_" .. h.id] and nivel >= (h.min or h.lv) and nivel - h.lv <= 220 and not pulada and (temSet() or h.lv < 250)
       and not (h.cidade and now < semViagemAte) and not ocupada(h.id) and os.time() - (S.cheia[h.id] or 0) >= 1800
     if pode then
       -- level da hunt primeiro; cidade queimada perde; depois tamanho e sorteio
