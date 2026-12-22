@@ -1145,7 +1145,7 @@
       "groupAttackIgnorePlayers": false,
       "maxDistance": 7,
       "groupAttackIgnoreParty": false,
-      "lureCount": 3,
+      "lureCount": 2,
       "useGroupAttack": false,
       "groupRuneAttackTargets": 2,
       "attackSpell": "",

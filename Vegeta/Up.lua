@@ -342,19 +342,17 @@ local function huntAtual()
 end
 
 -- ponto de rota mais perto que da pra chegar andando
--- uma busca so por posicao, guardada: buscar ponto por ponto congelava o jogo fora da rota
+-- ponto por ponto, so ate onde ele esta (varrer 40 sqm de uma vez travava o jogo)
 local achadoEm, achados = "", {}
 local function daPraChegar(eu, p)
   local chave = eu.x .. "," .. eu.y .. "," .. eu.z
-  if achadoEm ~= chave then
-    achadoEm, achados = chave, findAllPaths(eu, 40, {ignoreNonPathable = true, ignoreCreatures = true}) or {}
+  if achadoEm ~= chave then achadoEm, achados = chave, {} end
+  local k = p.x .. "," .. p.y
+  if achados[k] == nil then
+    local d = getDistanceBetween(eu, p)
+    achados[k] = findPath(eu, p, math.min(40, d + 10), {ignoreNonPathable = true, ignoreCreatures = true, precision = 1}) and true or false
   end
-  for x = -1, 1 do
-    for y = -1, 1 do
-      if achados[(p.x + x) .. "," .. (p.y + y) .. "," .. p.z] then return true end
-    end
-  end
-  return false
+  return achados[k]
 end
 
 local function focarPerto(aceita)
@@ -368,7 +366,7 @@ local function focarPerto(aceita)
   end
   table.sort(perto, function(a, b) if a.d == b.d then return a.i < b.i end return a.d < b.d end)
   local cb = CaveBot.actionList
-  for n = 1, math.min(#perto, 8) do
+  for n = 1, math.min(#perto, 5) do
     local c = perto[n]
     if c.d <= 1 or daPraChegar(eu, c.p) then
       cb:focusChild(cb:getChildByIndex(c.i - 1))
@@ -1008,7 +1006,10 @@ do
     local aqui = p.x .. "," .. p.y .. "," .. p.z
     if aqui == ultimo and retries > 0 then vezes = vezes + 1 else vezes = 0 end
     ultimo = aqui
+    local t0 = os.clock()
     local r = original(value, retries, prev)
+    local ms = (os.clock() - t0) * 1000
+    if ms > 150 then anotar(string.format("goto lento: %d ms em %s indo pra %s", math.floor(ms), aqui, value)) end
     if r == "retry" and vezes >= 2 then CaveBot.delay(500) end
     return r
   end

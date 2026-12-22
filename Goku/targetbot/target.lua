@@ -31,34 +31,29 @@ ui.editor.debug.onClick = function()
   end
 end
 
--- caminho ate cada monstro: colado nao precisa de busca; os outros guardam o resultado
--- enquanto ninguem se mexe, com no maximo 2 buscas novas por vez (uma por criatura travava o jogo)
-local caminhos, buscas = {}, 0
-local function caminhoAte(creature, pos)
+-- caminho ate os monstros: uma varredura leve da tela serve pra todos (ver CaveBot.verTela)
+local function caminhoAte(creature, pos, tela)
   local c = creature:getPosition()
   if not c or c.z ~= pos.z then return nil end
-  if math.max(math.abs(c.x - pos.x), math.abs(c.y - pos.y)) <= 1 then return {0} end
-  local id = creature:getId()
-  local g = caminhos[id]
-  local chave = pos.x .. "," .. pos.y .. ">" .. c.x .. "," .. c.y
-  if g and g.chave == chave and now - g.t < 1000 then return g.path end
-  if buscas >= 2 then
-    if g and now - g.t < 1000 then return g.path end
-    return nil
+  local dx, dy = c.x - pos.x, c.y - pos.y
+  if math.max(math.abs(dx), math.abs(dy)) <= 1 then return {0} end
+  if not tela.nos then tela.nos = CaveBot.verTela(pos) end
+  local melhor
+  for ax = -1, 1 do
+    for ay = -1, 1 do
+      local no = tela.nos[(dx + ax) .. "," .. (dy + ay)]
+      if no and no.custo < 1e9 and (not melhor or no.n < melhor.n) then melhor = no end
+    end
   end
-  buscas = buscas + 1
-  local path = findPath(pos, c, 7, {ignoreLastCreature=true, ignoreNonPathable=true, ignoreCost=true})
-  caminhos[id] = {chave = chave, t = now, path = path}
-  return path
-end
-local function limparCaminhos()
-  for id, g in pairs(caminhos) do if now - g.t > 5000 then caminhos[id] = nil end end
+  if not melhor or melhor.n + 1 > 7 then return nil end
+  local r = {}
+  for i = 1, melhor.n + 1 do r[i] = 0 end
+  return r
 end
 
 -- main loop, controlled by config
 targetbotMacro = macro(100, function()
-  buscas = 0
-  limparCaminhos()
+  local tela = {}
   local pos = player:getPosition()
   local creatures = g_map.getSpectatorsInRange(pos, false, 6, 6) -- 12x12 area
   if #creatures > 10 then -- if there are too many monsters around, limit area
@@ -78,7 +73,7 @@ targetbotMacro = macro(100, function()
   table.sort(monstros, function(a, b) return a.d < b.d end)
   for i, m in ipairs(monstros) do
     local creature = m.c
-    local path = caminhoAte(creature, pos)
+    local path = caminhoAte(creature, pos, tela)
     if path then
       local params = TargetBot.Creature.calculateParams(creature, path) -- return {craeture, config, danger, priority}
       dangerLevel = dangerLevel + params.danger

@@ -91,3 +91,16 @@ CaveBot.walkTo = function(dest, maxDist, params)
   CaveBot.delay(CaveBot.Config.get("walkDelay") + player:getStepDuration(false, dir))
   return true
 end
+
+-- anda por um caminho ja calculado (lista de direcoes)
+CaveBot.seguir = function(path)
+  local dir = path[1]
+  if not dir then return false end
+  g_game.walk(dir, false)
+  isWalking = true
+  walkPath = path
+  walkPathIter = 2
+  expectedDirs = { dir }
+  CaveBot.delay(CaveBot.Config.get("walkDelay") + player:getStepDuration(false, dir))
+  return true
+end

@@ -1,5 +1,61 @@
 CaveBot.Actions = {}
 
+-- busca leve: olha so os sqm da tela (no maximo 165), considera monstro como parede.
+-- A findPath do cliente, quando o caminho esta tampado, varre 40 sqm em volta e travava o jogo por segundos.
+local PASSOS = {{0,-1,0,1},{1,0,1,1},{0,1,2,1},{-1,0,3,1},{1,-1,4,3},{1,1,5,3},{-1,1,6,3},{-1,-1,7,3}}
+CaveBot.verTela = function(eu, destino)
+  local nos, filas, maior = {}, {[0] = {{0, 0}}}, 0
+  nos["0,0"] = {custo = 0, n = 0}
+  local custo = 0
+  while custo <= maior do
+    local fila = filas[custo]
+    if fila then
+      for i = 1, #fila do
+        local x, y = fila[i][1], fila[i][2]
+        local no = nos[x .. "," .. y]
+        if no.custo == custo and not no.feito then
+          no.feito = true
+          for _, d in ipairs(PASSOS) do
+            local nx, ny = x + d[1], y + d[2]
+            if nx >= -7 and nx <= 7 and ny >= -5 and ny <= 5 then
+              local k = nx .. "," .. ny
+              local v, c = nos[k], custo + d[4]
+              if v == nil then
+                local q = {x = eu.x + nx, y = eu.y + ny, z = eu.z}
+                local tile = g_map.getTile(q)
+                local livre = tile and tile:isWalkable(false)
+                if livre and not (destino and destino.x == q.x and destino.y == q.y) then
+                  local cor = g_map.getMinimapColor(q)
+                  if cor >= 210 and cor <= 213 then livre = false end
+                end
+                v = livre and {custo = 1e9} or false
+                nos[k] = v
+              end
+              if v and c < v.custo then
+                v.custo, v.dir, v.px, v.py, v.n = c, d[3], x, y, no.n + 1
+                filas[c] = filas[c] or {}
+                table.insert(filas[c], {nx, ny})
+                if c > maior then maior = c end
+              end
+            end
+          end
+        end
+      end
+    end
+    custo = custo + 1
+  end
+  return nos
+end
+
+-- direcoes ate o sqm (dx, dy) em relacao ao char; nil se nao chega
+CaveBot.caminhoNaTela = function(nos, dx, dy)
+  local no = nos[dx .. "," .. dy]
+  if not no or no.custo >= 1e9 then return nil end
+  local r = {}
+  while no.dir do table.insert(r, 1, no.dir) no = nos[no.px .. "," .. no.py] end
+  return r
+end
+
 local blockMonster = nil
 local clearing = false
 
@@ -127,6 +183,7 @@ CaveBot.registerAction("function", "red", function(value, retries, prev)
   return result
 end)
 
+local guiaChave, guiaPath
 CaveBot.registerAction("goto", "green", function(value, retries, prev)
   local pos = regexMatch(value, "\\s*([0-9]+)\\s*,\\s*([0-9]+)\\s*,\\s*([0-9]+),?\\s*([0-9]?)")
   if not pos[1] then
@@ -165,69 +222,50 @@ CaveBot.registerAction("goto", "green", function(value, retries, prev)
   elseif math.abs(pos.x-playerPos.x) == 0 and math.abs(pos.y-playerPos.y) <= (precision or 1) then
       return true -- already at position
   end
-  -- check if there's a path to that place, ignore creatures and fields
-  local path = findPath(playerPos, pos, 40, { ignoreNonPathable = true, precision = 1, ignoreCreatures = true })
-  if not path then
+  -- ponto na tela e alcancavel: vai direto, sem a busca do cliente
+  local nos = CaveBot.verTela(playerPos, pos)
+  local direto = CaveBot.caminhoNaTela(nos, pos.x - playerPos.x, pos.y - playerPos.y)
+  if direto and #direto > 0 and CaveBot.seguir(direto) then
+    return "retry"
+  end
+
+  -- caminho guia, sem contar monstros: quando existe, a busca para assim que chega no ponto
+  local longe = math.max(math.abs(pos.x-playerPos.x), math.abs(pos.y-playerPos.y))
+  local chave = playerPos.x .. "," .. playerPos.y .. "," .. playerPos.z .. ">" .. value
+  if guiaChave ~= chave then
+    guiaChave = chave
+    guiaPath = findPath(playerPos, pos, math.min(40, longe + 12), { ignoreNonPathable = true, precision = 1, ignoreCreatures = true })
+  end
+  local guia = guiaPath
+  if not guia then
+    CaveBot.delay(200)
     return false -- there's no way
   end
 
-  -- check if there's a path to destination but consider Creatures (attack only if trapped)
-  local path2 = findPath(playerPos, pos, 40, { ignoreNonPathable = true, precision = 1 })
-  if not path2 then
-    local monsters = {}
-    for i, spec in pairs(getSpectators()) do
-      if spec:isMonster() and spec:getType() ~= 3 then
-        if spec:canShoot() and findPath(playerPos, spec:getPosition(), 20, {ignoreNonPathable = true, precision = 1}) then
-          table.insert(monsters, {mob = spec, dist = getDistanceBetween(pos, spec:getPosition())})
-        end
-      end
-    end
-    table.sort(monsters, function(a,b) return a.dist < b.dist end)
-    if monsters[1] then 
-      g_game.attack(monsters[1].mob)
-      blockMonster = monsters[1].mob
-      autoWalk(blockMonster, 10, {precision = 1})
-      clearing = true
-      CaveBot.setOff()
-      g_game.setChaseMode(1)
-      schedule(3000, function() CaveBot.setOn() end) -- just in case callback trigger fails
-      return "retry"
-    else
-      return false -- there's no way
-    end
+  -- dentro da tela: vai ate o ponto mais adiantado do guia que da pra alcancar desviando dos monstros
+  local x, y, melhor = 0, 0, nil
+  for i = 1, #guia do
+    local d = PASSOS[guia[i] + 1]
+    x, y = x + d[1], y + d[2]
+    if math.abs(x) > 7 or math.abs(y) > 5 then break end
+    local c = CaveBot.caminhoNaTela(nos, x, y)
+    if c and #c > 0 then melhor = c end
   end
-    
-  -- try to find path, don't ignore creatures, don't ignore fields
-  if not CaveBot.Config.get("ignoreFields") and CaveBot.walkTo(pos, 40) then
+  if melhor and CaveBot.seguir(melhor) then
     return "retry"
-  end
-  
-  -- try to find path, don't ignore creatures, ignore fields
-  if CaveBot.walkTo(pos, 40, { ignoreNonPathable = true }) then
-    return "retry"
-  end
-  
-  if retries >= 3 then
-    -- try to lower precision, find something close to final position
-    local precison = retries - 1
-    if stairs then
-      precison = 0
-    end
-    if CaveBot.walkTo(pos, 50, { ignoreNonPathable = true, precision = precison }) then
-      return "retry"
-    end    
-  end
-  
-  if not CaveBot.Config.get("mapClick") and retries >= 5 then
-    return false
-  end
-  
-  if CaveBot.Config.get("skipBlocked") then
-    return false
   end
 
-  -- everything else failed, try to walk ignoring creatures, maybe will work
-  CaveBot.walkTo(pos, 40, { ignoreNonPathable = true, precision = 1, ignoreCreatures = true })
+  -- tampado: mata o monstro que esta mais perto do ponto e espera, sem procurar caminho de novo
+  local bloqueio, perto
+  for _, spec in ipairs(getSpectators()) do
+    if spec:isMonster() and spec:getType() ~= 3 and getDistanceBetween(playerPos, spec:getPosition()) <= 1 then
+      local dist = getDistanceBetween(pos, spec:getPosition())
+      if not perto or dist < perto then bloqueio, perto = spec, dist end
+    end
+  end
+  if bloqueio and not g_game.getAttackingCreature() then g_game.attack(bloqueio) end
+  CaveBot.delay(500)
+  if retries >= 40 then return false end
   return "retry"
 end)
 
