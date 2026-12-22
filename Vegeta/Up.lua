@@ -516,12 +516,15 @@ end
 local escadaRuim, escadaTentou, escadaAlvo = {}, 0, nil
 Up.subir = function()
   local eu = pos()
-  for _, p in pairs(lista().gotos) do
-    if p.z == eu.z and math.abs(p.x - eu.x) + math.abs(p.y - eu.y) <= 60 then return false end
+  -- tem rota perto neste andar: tenta ela primeiro; se em 3 vezes nao deu, usa a escada mesmo assim
+  if longe <= 3 then
+    for _, p in pairs(lista().gotos) do
+      if p.z == eu.z and math.abs(p.x - eu.x) + math.abs(p.y - eu.y) <= 60 then return false end
+    end
   end
   local alvo, dmin
-  for dx = -8, 8 do
-    for dy = -8, 8 do
+  for dx = -20, 20 do
+    for dy = -20, 20 do
       local q = {x = eu.x + dx, y = eu.y + dy, z = eu.z}
       if not escadaRuim[q.x .. "," .. q.y .. "," .. q.z] then
         local ok, cor = pcall(function() return g_map.getMinimapColor(q) end)
@@ -548,7 +551,7 @@ Up.subir = function()
     local c = t and t:getTopUseThing()
     if c and escadaTentou % 2 == 0 then use(c) end
   end
-  autoWalk(alvo, 20, {ignoreNonPathable = true, precision = 0})
+  autoWalk(alvo, 40, {ignoreNonPathable = true, precision = 0})
   CaveBot.delay(1200)
   return true
 end
