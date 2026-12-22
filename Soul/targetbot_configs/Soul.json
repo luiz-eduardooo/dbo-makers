@@ -1,0 +1,46 @@
+{
+  "looting": {
+    "items": [],
+    "maxDanger": 10,
+    "minCapacity": 100,
+    "containers": [],
+    "everyItem": false
+  },
+  "targeting": [
+    {
+      "useSpellAttack": false,
+      "useRuneAttack": false,
+      "minMana": 200,
+      "avoidAttacks": false,
+      "groupAttackTargets": 2,
+      "groupAttackSpell": "",
+      "danger": 1,
+      "runeAttackDelay": 2000,
+      "lureCavebot": true,
+      "dontLoot": false,
+      "useGroupAttackRune": false,
+      "groupRuneAttackRadius": 1,
+      "groupAttackIgnorePlayers": false,
+      "maxDistance": 7,
+      "groupAttackIgnoreParty": false,
+      "lureCount": 2,
+      "useGroupAttack": false,
+      "groupRuneAttackTargets": 2,
+      "attackSpell": "",
+      "groupAttackRune": 0,
+      "groupAttackRadius": 1,
+      "keepDistanceRange": 5,
+      "groupRuneAttackDelay": 5000,
+      "priority": 1,
+      "attackRune": 0,
+      "groupAttackDelay": 5000,
+      "minManaGroup": 1500,
+      "lure": false,
+      "keepDistance": false,
+      "attackSpellDelay": 2500,
+      "chase": true,
+      "name": "Acqua, Ancient Dinosaur, Ancient Saiyan, Ancient Triceratops, Android, Android III, Android V, Android Warrior, Assassin, Baby, Bandit, Bandit Scout, Bandit Swordman, Cell Jr, Crocodile, Crusader, Demonic, Destroyer, Different Machine, Dino, Dinosaur, Fat Boo, Fighter, Fire Elemental, Freeza Rage, Furie Gogeta, Ghost Demon, Ginyu Squad, God of Destruction, Gogeta Blue Overlimit, Gohan SSJ2 MVP, Golden Freeza, Golden Samurai, Guardian Bear, Hell Black Moro, Hell Broly, Hell Dabura, Hell Demigra, Hell Scorpion, Hell Zamasu, Hell Zombie, Ice Elemental, Legendary SSJ4 Saiyan, Namekjin, Paikuhan MVP, Perfect Cell, Pig, Poison Fly, Prince Oozaru, Pui Pui, Ryan Shenlong, Saibamen, Saiyan God Warrior, San Shenron, Scorpion, Snake, Soldier, Soldier Cyborg, Special Soldier, Super Paikuhan, Swampper, Terminator, Triceratops, Tsuful, Ultra Cyborg, Ultra Namekjin, Vampire, Water Saibamen, White Saibaman, Wind Elemental, Wolf, Wolf Beast, Yakon",
+      "regex": "^ancient dinosaur$|^ancient triceratops$|^android$|^android iii$|^android v$|^android warrior$|^assassin$|^baby$|^bandit$|^bandit gun$|^bandit swordman$|^bardock ssj5$|^broly ssj5$|^cell jr$|^destroyer$|^dino$|^dinosaur$|^fat boo$|^fighter$|^fire elemental$|^ghost demon$|^ginyu squad$|^gohan ssj5$|^goku ssj5$|^golden samurai$|^guardian bear$|^ice elemental$|^janemba$|^legendary ssj4 saiyan$|^perfect cell$|^pig$|^poison fly$|^pui pui$|^raditz ssj5$|^snake$|^soldier$|^soldier cyborg$|^terminator$|^triceratops$|^trunks ssj5$|^tsuful$|^tsuful ssj5$|^turles ssj5$|^vegeta ssj5$|^water saibamen$|^wind elemental$|^wolf$|^wolf beast$|^yakon$"
+    }
+  ]
+}
