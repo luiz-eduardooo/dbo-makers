@@ -84,8 +84,6 @@ local HUNTS = {
   {id = "150_TSM_106", lv = 150, cidade = "Ruudo", n = 11, nome = "Trunks SSJ2 MVP (Ruudo)"},
   {id = "175_I_108", lv = 175, cidade = "Sand City", n = 28, nome = "Invader (Sand City)"},
   {id = "200_SS_109", lv = 200, cidade = "Sand City", n = 47, nome = "San Shenron (Sand City)"},
-  {id = "250_TS_111", lv = 250, min = 270, cidade = "Tsufur", n = 14, nome = "Tsuful SSJ5 (Tsufur)"},
-  {id = "300_BS_112", lv = 250, min = 300, cidade = "Tsufur", n = 53, nome = "Broly SSJ5 (Tsufur)"},
   {id = "350_SC_113", lv = 350, cidade = "Ruudo", n = 35, nome = "Soldier Cyborg (Ruudo)"},
   {id = "350_AV_114", lv = 350, cidade = "Skull Valley", n = 21, nome = "Android V (Skull Valley)"},
 }
@@ -114,6 +112,7 @@ if type(S.pular) ~= "table" then S.pular = {} end
 if type(S.morteEm) ~= "table" then S.morteEm = {} end
 if type(S.queimada) ~= "table" then S.queimada = {} end
 if type(S.cheia) ~= "table" then S.cheia = {} end
+if type(S.ritmos) ~= "table" then S.ritmos = {} end
 
 for _, m in ipairs({"Up AFK", "Combo", "Cura", "Buff e speed", "Treinar ki", "Kaioken", "Correr", "Auto Stamina Potion"}) do
   if storage._macros[m] == nil then storage._macros[m] = true end
@@ -495,6 +494,8 @@ Up.inicio = function()
   end
   -- longe: o proprio cliente caminha ate o ponto de rota mais perto (nao pesa na macro)
   longe = longe + 1
+  -- caiu num andar sem rota (bueiro, buraco que o mapa nao mostra): sobe pela escada mais perto
+  if Up.subir() then return "retry" end
   local eu, melhor, dist = pos(), nil, 200
   for _, p in pairs(lista().gotos) do
     if p.z == eu.z then
@@ -506,6 +507,46 @@ Up.inicio = function()
   mostrar("Up: longe da rota, leve o char ate Earth")
   CaveBot.delay(5000)
   return "retry"
+end
+
+local escadaRuim, escadaTentou, escadaAlvo = {}, 0, nil
+Up.subir = function()
+  local eu = pos()
+  for _, p in pairs(lista().gotos) do
+    if p.z == eu.z and math.abs(p.x - eu.x) + math.abs(p.y - eu.y) <= 60 then return false end
+  end
+  local alvo, dmin
+  for dx = -8, 8 do
+    for dy = -8, 8 do
+      local q = {x = eu.x + dx, y = eu.y + dy, z = eu.z}
+      if not escadaRuim[q.x .. "," .. q.y .. "," .. q.z] then
+        local ok, cor = pcall(function() return g_map.getMinimapColor(q) end)
+        if ok and cor and cor >= 210 and cor <= 213 then
+          local d = math.max(math.abs(dx), math.abs(dy))
+          if not dmin or d < dmin then alvo, dmin = q, d end
+        end
+      end
+    end
+  end
+  if not alvo then return false end
+  local chave = alvo.x .. "," .. alvo.y .. "," .. alvo.z
+  if escadaAlvo ~= chave then escadaAlvo, escadaTentou = chave, 0 end
+  escadaTentou = escadaTentou + 1
+  if escadaTentou > 8 then
+    escadaRuim[chave] = true
+    anotar("escada " .. chave .. " nao levou a nada, tentando outra")
+    return true
+  end
+  if escadaTentou == 1 then anotar("caiu pro andar " .. eu.z .. " em " .. eu.x .. "," .. eu.y .. ": subindo pela escada " .. chave) end
+  mostrar("Up: caiu de andar, voltando pela escada")
+  if dmin <= 1 then
+    local t = g_map.getTile(alvo)
+    local c = t and t:getTopUseThing()
+    if c and escadaTentou % 2 == 0 then use(c) end
+  end
+  autoWalk(alvo, 20, {ignoreNonPathable = true, precision = 0})
+  CaveBot.delay(1200)
+  return true
 end
 
 local viagem = {}
@@ -662,8 +703,41 @@ local function anotarVolta(id)
   volta = {id = id, exp = exp, t = now}
 end
 
+-- ritmo de EXP: janelas de 10 min na mesma hunt. Abaixo da metade do normal do char
+-- (mediana das janelas das ultimas 3h em outras hunts): a hunt fica de lado 30 min.
+local janela = {}
+local RITMO_MIN, RITMO_JANELA = 0.5, 10 * 60000
+local function ritmoBaixo(id)
+  local ok, exp = pcall(function() return player:getExperience() end)
+  if not ok or not exp then return false end
+  if janela.id ~= id then janela = {id = id, t = now, exp = exp} return false end
+  if now - janela.t < RITMO_JANELA then return false end
+  local ritmo = (exp - janela.exp) / ((now - janela.t) / 60000)
+  janela = {id = id, t = now, exp = exp}
+  -- o normal: so janelas de outras hunts, das ultimas 3 horas
+  local outros = {}
+  for _, r in ipairs(S.ritmos) do
+    if os.time() - r.t < 3 * 3600 and r.id ~= id then table.insert(outros, r.v) end
+  end
+  table.insert(S.ritmos, {t = os.time(), id = id, v = ritmo})
+  while #S.ritmos > 30 do table.remove(S.ritmos, 1) end
+  salvar()
+  if #outros < 2 then return false end
+  table.sort(outros)
+  local normal = outros[math.floor((#outros + 1) / 2)]
+  if ritmo < normal * RITMO_MIN then
+    anotar(string.format("rendendo pouco na %s: %dk exp/min, o normal e %dk: trocando", id, math.floor(ritmo / 1000), math.floor(normal / 1000)))
+    return true
+  end
+  return false
+end
+
 Up.fim = function(id)
   anotarVolta(id)
+  if ritmoBaixo(id) then
+    S.cheia[id] = os.time()
+    salvar()
+  end
   local alvo = Up.alvo()
   if not blessOk then
     CaveBot.gotoLabel("Inicio")
@@ -733,7 +807,8 @@ local afk = macro(500, "Up AFK", function()
     TargetBot.setOn()
   end
   -- da hunt 100 em diante junta 3 monstros e fica batendo area; antes disso mata um por um
-  if player:getLevel() >= 100 then TargetBot.enableLuring() else TargetBot.disableLuring() end
+  -- cercado: nao puxa mais nada
+  if player:getLevel() >= 100 and not Up.cercado then TargetBot.enableLuring() else TargetBot.disableLuring() end
   if CaveBot.isOn() then
     desligadoDesde = nil
   else
@@ -885,6 +960,27 @@ macro(5000, function()
     anotar("hunt " .. id .. " dividida com " .. outro .. ": trocando")
     divide = {}
     CaveBot.gotoLabel("Volta_" .. id)
+  end
+end)
+
+-- cercado: a cavebot tentando andar sem conseguir recalcula o caminho sem parar e trava o jogo.
+-- Com 3+ monstros colados e parado ha 2s, a cavebot espera e o target limpa em volta.
+local paradoDesde, ultimoAqui = now, ""
+macro(250, function()
+  local p = pos()
+  local aqui = p.x .. "," .. p.y .. "," .. p.z
+  if aqui ~= ultimoAqui then ultimoAqui, paradoDesde = aqui, now end
+  local colados = 0
+  if not isInPz() then
+    for _, c in ipairs(getSpectators()) do
+      if c:isMonster() and getDistanceBetween(p, c:getPosition()) <= 1 then colados = colados + 1 end
+    end
+  end
+  local antes = Up.cercado
+  Up.cercado = colados >= 3 and now - paradoDesde >= 2000
+  if Up.cercado then
+    CaveBot.delay(1000)
+    if not antes then anotar("cercado por " .. colados .. " monstros em " .. aqui .. ": parando a cave ate limpar") end
   end
 end)
 
