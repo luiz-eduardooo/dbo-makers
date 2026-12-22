@@ -1034,7 +1034,8 @@ local GOLPES = {
   {"generic ki blast", 1, 0, 100},
 }
 local AREA = "exploding wave"
-local KAIOKEN = false
+local FUGAS = {{"fly kubu", 125, 25, 45000, 2000}, {"immortal body", 375, 25, 60000, 10000}, {"divine regeneration", 325, 50, 45000, 0}}
+local ATAQUES = {}
 
 -- o servidor manda vida e ki em % (maximo 100), nao da pra comparar com o custo da magia
 local function kiEmPorcento() return player:getMaxMana() <= 100 end
@@ -1119,22 +1120,55 @@ macro(250, "Combo", function()
   delay(1000)
 end)
 
--- kaioken: +35 de ki level por 8s; so com ki sobrando pro combo
-macro(500, "Kaioken", function()
-  if not KAIOKEN then return end
-  if not g_game.getAttackingCreature() or isInPz() or not pode(325, 0, 22000) or manapercent() < 60 then return end
-  say("kaioken")
-  delay(36000)
+-- especiais (tempos do site, aba Personagens). So conta a recarga quando a tecnica sai de verdade
+local espAte, espAtiva, espTenta, espPula = {}, 0, nil, {}
+local espDesde, espProx = 0, 0
+local ESP_CD = {}
+for _, f in ipairs(FUGAS) do ESP_CD[f[1]] = {f[4], f[5]} end
+for _, a in ipairs(ATAQUES) do ESP_CD[a[1]] = {a[3], 0} end
+onTalk(function(quem, level, mode, text)
+  if type(quem) ~= "string" or type(text) ~= "string" or quem:lower() ~= nome:lower() then return end
+  local t = text:lower():gsub("^%s+", ""):gsub("%s+$", "")
+  local e = ESP_CD[t]
+  if not e or now < (espAte[t] or 0) then return end
+  espAte[t] = now + e[1]
+  espAtiva = math.max(espAtiva, now + e[2])
+  if espTenta == t then espTenta = nil end
+  anotar("especial: " .. t .. " (vida " .. player:getHealthPercent() .. "%)")
 end)
 
--- a cura tem o tempo dela: antes ela segurava o fly kubu por 0,8s
-local kubu, cura = 0, 0
+-- a primeira fuga pronta, na ordem da lista; a que nao saiu em 0,5s passa a vez por 1s
+local function fugir(vida)
+  if vida <= 0 or isInPz() or now < espAtiva then espTenta = nil return end
+  if now < espProx then return end
+  if espTenta and now - espDesde >= 500 then espPula[espTenta] = now + 1000 espTenta = nil end
+  for _, f in ipairs(FUGAS) do
+    if vida <= f[3] and player:getLevel() >= f[2] and now >= (espAte[f[1]] or 0) and now >= (espPula[f[1]] or 0) then
+      if espTenta ~= f[1] then espTenta, espDesde = f[1], now end
+      espProx = now + 200
+      say(f[1])
+      return
+    end
+  end
+end
+
+macro(1000, "Especiais", function()
+  if isInPz() or player:getHealthPercent() < 70 or manapercent() < 60 then return end
+  local alvo = g_game.getAttackingCreature()
+  if not alvo or not alvo:isMonster() or getDistanceBetween(pos(), alvo:getPosition()) > 7 then return end
+  for _, a in ipairs(ATAQUES) do
+    if player:getLevel() >= a[2] and now >= (espAte[a[1]] or 0) then
+      say(a[1])
+      delay(3000)
+      return
+    end
+  end
+end)
+
+local cura = 0
 macro(100, "Cura", function()
   local vida = player:getHealthPercent()
-  if vida <= 25 and player:getLevel() >= 125 and now >= kubu and not isInPz() then
-    say("fly kubu")
-    kubu = now + 26000
-  end
+  fugir(vida)
   if vida > 90 or now < cura then return end
   say(player:getLevel() >= 175 and "big regeneration" or "regeneration")
   cura = now + 800
