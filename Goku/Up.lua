@@ -959,26 +959,52 @@ macro(5000, function()
   end
 end)
 
--- cercado: a cavebot tentando andar sem conseguir recalcula o caminho sem parar e trava o jogo.
--- Com 3+ monstros colados e parado ha 2s, a cavebot espera e o target limpa em volta.
-local paradoDesde, ultimoAqui = now, ""
+-- bloqueado: a cavebot tentando andar sem conseguir recalcula o caminho sem parar e trava o jogo.
+-- Com qualquer monstro colado e o char parado ha 1s, a cavebot espera e o target mata (sem puxar mais).
+-- Se em 20s nao limpar (bicho que o target nao ataca), solta a cave por 5s e tenta de novo.
+local paradoDesde, ultimoAqui, bloqDesde, soltoAte, cercadoAnotado = now, "", nil, 0, -60000
 macro(250, function()
   local p = pos()
   local aqui = p.x .. "," .. p.y .. "," .. p.z
-  if aqui ~= ultimoAqui then ultimoAqui, paradoDesde = aqui, now end
+  if aqui ~= ultimoAqui then ultimoAqui, paradoDesde, bloqDesde = aqui, now, nil end
   local colados = 0
-  if not isInPz() then
+  if not isInPz() and TargetBot.isOn() and now - paradoDesde >= 1000 then
     for _, c in ipairs(getSpectators()) do
       if c:isMonster() and getDistanceBetween(p, c:getPosition()) <= 1 then colados = colados + 1 end
     end
   end
-  local antes = Up.cercado
-  Up.cercado = colados >= 3 and now - paradoDesde >= 2000
-  if Up.cercado then
-    CaveBot.delay(1000)
-    if not antes then anotar("cercado por " .. colados .. " monstros em " .. aqui .. ": parando a cave ate limpar") end
+  Up.cercado = colados >= 1 and now >= soltoAte
+  if not Up.cercado then
+    if colados == 0 then bloqDesde = nil end
+    return
+  end
+  bloqDesde = bloqDesde or now
+  if colados < 3 and now - bloqDesde > 20000 then
+    Up.cercado, bloqDesde, soltoAte = false, nil, now + 5000
+    return
+  end
+  TargetBot.disableLuring()
+  CaveBot.delay(1000)
+  if now - cercadoAnotado >= 60000 then
+    cercadoAnotado = now
+    anotar("bloqueado por " .. colados .. " monstro(s) em " .. aqui .. ": parando a cave ate limpar")
   end
 end)
+
+-- goto repetido sem sair do lugar: espera entre uma tentativa e outra, em vez de 50 por segundo
+do
+  local acao = CaveBot.Actions["goto"]
+  local original, ultimo, vezes = acao.callback, "", 0
+  acao.callback = function(value, retries, prev)
+    local p = pos()
+    local aqui = p.x .. "," .. p.y .. "," .. p.z
+    if aqui == ultimo and retries > 0 then vezes = vezes + 1 else vezes = 0 end
+    ultimo = aqui
+    local r = original(value, retries, prev)
+    if r == "retry" and vezes >= 2 then CaveBot.delay(500) end
+    return r
+  end
+end
 
 -- combate (golpes do personagem desta config) ------------------------------------
 local GOLPES = {
