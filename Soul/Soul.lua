@@ -132,9 +132,13 @@ local function conversar(falas, fim)
   local f = conversa.falas[conversa.i]
   if f then
     if f == "?" then
-      -- confirma so se ele perguntou
+      -- "Quantos stamina potion voce quer comprar?": responde quantas a soul paga
       local t = limpo(fala)
-      if fala and fala:find("%?") then NPC.say(t:find("{yes}") and "yes" or "sim") end
+      if t:find("quantos") or t:find("quantas") then
+        NPC.say(tostring(math.max(1, math.floor(soul() / PRECO))))
+      elseif fala and fala:find("%?") then
+        NPC.say(t:find("{yes}") and "yes" or "sim")
+      end
     else
       NPC.say(f)
     end
@@ -173,9 +177,10 @@ local function comprarPotion()
     esperaAte = now + 3000
     schedule(1500, function()
       if soul() <= antes - PRECO + 5 then
-        S.potions = S.potions + 1
+        local n = math.max(1, math.floor((antes - soul() + 5) / PRECO))
+        S.potions = S.potions + n
         tentativasCompra = 0
-        anotar("comprou stamina potion (" .. S.potions .. " no total), soul " .. soul())
+        anotar("comprou " .. n .. " stamina potion (" .. S.potions .. " no total), soul " .. soul())
       else
         tentativasCompra = tentativasCompra + 1
         anotar("troca nao saiu (" .. tentativasCompra .. "), resposta: " .. tostring(r))
