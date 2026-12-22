@@ -4,13 +4,13 @@ Configs do bot (OTClient) pros makers 100% AFK.
 
 | Config | O que faz |
 |---|---|
-| **Goku**, **Zamasu**, **C18**, **Vegeta** | Up AFK do level 1 ao 600, 82 hunts em 13 cidades. Cada config tem os golpes do seu personagem. |
+| **Goku**, **Zamasu**, **C18**, **Vegeta**, **Chilled** | Up AFK do level 1 ao 600, 76 hunts em 13 cidades. Cada config tem os golpes do seu personagem. |
 | **Soul** | Fica na sala do Soul juntando soul e troca por Stamina Potion (guarda, não usa). |
 
 ## Instalar
 
 1. Aqui no GitHub: botão verde **Code** > **Download ZIP**.
-2. Abra o ZIP e copie as pastas **Goku**, **Zamasu**, **C18**, **Vegeta** e **Soul** para
+2. Abra o ZIP e copie as pastas **Goku**, **Zamasu**, **C18**, **Vegeta**, **Chilled** e **Soul** para
    `%APPDATA%\DBO Taikai\DBOTaikaiNovo\bot\`.
    Não mude o nome das pastas. A **Goku** precisa estar lá mesmo se você só usar outro personagem
    (é nela que os chars do mesmo PC combinam quem fica em qual hunt).
@@ -18,7 +18,7 @@ Configs do bot (OTClient) pros makers 100% AFK.
 
 ## Atualização
 
-Cada config confere aqui sozinha, ao ligar o bot e a cada 30 minutos. Se tiver versão nova, baixa e recarrega.
+Cada config confere aqui sozinha, ao ligar o bot e a cada 10 minutos. Se tiver versão nova, baixa e recarrega.
 Tem também o botão **Atualizar agora**.
 
 ## Botões (aba Main)

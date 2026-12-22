@@ -136,6 +136,10 @@ local function anotar(t)
     g_resources.writeFileContents(configDir .. "/up_log_" .. nome:gsub("[^%w]", "_") .. ".txt", table.concat(registro, "\n"))
   end)
 end
+do
+  local ok, v = pcall(function() return g_resources.readFileContents(configDir .. "/versao.txt") end)
+  anotar("ligou o bot, versao " .. (ok and tostring(v) or "?"))
+end
 
 local function mostrar(t)
   if t == textoAtual then return end
