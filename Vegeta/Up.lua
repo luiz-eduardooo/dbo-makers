@@ -42,10 +42,7 @@ local HUNTS = {
   {id = "180_IE_34", lv = 180, cidade = "Snowtron", n = 22, nome = "Ice Elemental (Snowtron)"},
   {id = "180_IE_35", lv = 180, cidade = "Snowtron", n = 15, nome = "Ice Elemental (Snowtron)"},
   {id = "250_GB_36", lv = 250, cidade = "City 17", n = 36, nome = "Guardian Bear (City 17)"},
-  {id = "250_GB_37", lv = 250, cidade = "City 17", n = 11, nome = "Guardian Bear (City 17)"},
   {id = "250_AI_38", lv = 250, cidade = "Skull Valley", n = 38, nome = "Android III (Skull Valley)"},
-  {id = "250_GB_39", lv = 250, cidade = "Gardia", n = 8, nome = "Guardian Bear (Gardia)"},
-  {id = "250_GB_40", lv = 250, cidade = "Gardia", n = 9, nome = "Guardian Bear (Gardia)"},
   {id = "250_GB_41", lv = 250, cidade = "Ruudo", n = 14, nome = "Guardian Bear (Ruudo)"},
   {id = "350_GD_43", lv = 350, cidade = "City 17", n = 31, nome = "Ghost Demon (City 17)"},
   {id = "350_GD_44", lv = 350, cidade = "Gardia", n = 46, nome = "Ghost Demon (Gardia)"},
@@ -77,15 +74,14 @@ local HUNTS = {
   {id = "500_SS_71", lv = 500, cidade = "Ruudo", n = 59, nome = "Special Soldier (Ruudo)"},
   {id = "500_HZ_72", lv = 500, cidade = "Snowtron", n = 59, nome = "Hell Zombie (Snowtron)"},
   {id = "90_Z_100", lv = 90, cidade = "Namek", n = 35, nome = "Zarbon (Namek)"},
-  {id = "90_FE_102", lv = 90, cidade = nil, n = 6, nome = "Fire Elemental (Earth)"},
   {id = "100_C_103", lv = 100, cidade = "Premia", n = 21, nome = "C18 (Premia)"},
   {id = "150_GSM_104", lv = 150, cidade = "Ruudo", n = 20, nome = "Gohan SSJ2 MVP (Ruudo)"},
   {id = "150_GSM_105", lv = 150, cidade = "Ruudo", n = 16, nome = "Gohan SSJ2 MVP (Ruudo)"},
-  {id = "150_TSM_106", lv = 150, cidade = "Ruudo", n = 11, nome = "Trunks SSJ2 MVP (Ruudo)"},
   {id = "175_I_108", lv = 175, cidade = "Sand City", n = 28, nome = "Invader (Sand City)"},
   {id = "200_SS_109", lv = 200, cidade = "Sand City", n = 47, nome = "San Shenron (Sand City)"},
   {id = "350_SC_113", lv = 350, cidade = "Ruudo", n = 35, nome = "Soldier Cyborg (Ruudo)"},
   {id = "350_AV_114", lv = 350, cidade = "Skull Valley", n = 21, nome = "Android V (Skull Valley)"},
+  {id = "250_GB_GARDIA", lv = 250, cidade = "Gardia", n = 58, nome = "Guardian Bear (Gardia)"},
 }
 local PARAR = 600 -- no 600 volta pra Earth e espera a quest
 local QUEIMA = 90 * 60 -- cidade onde player matou fica de lado por 90 min
