@@ -488,6 +488,12 @@ Up.inicio = function()
     anotar("fora do andar da hunt, voltando")
     return true
   end
+  -- no meio de uma hunt que nao e mais a dele: termina a volta, que acaba onde comeca a saida
+  if focarPerto(function(s) return s:find("^Hunt_") ~= nil end) or focarPerto(function(s) return s:find("^Ida_") ~= nil end) then
+    longe = 0
+    mostrar("Up: no meio da rota, seguindo ate a saida")
+    return true
+  end
   -- longe: o proprio cliente caminha ate o ponto de rota mais perto (nao pesa na macro)
   longe = longe + 1
   -- caiu num andar sem rota (bueiro, buraco que o mapa nao mostra): sobe pela escada mais perto
@@ -496,7 +502,7 @@ Up.inicio = function()
   for _, p in pairs(lista().gotos) do
     if p.z == eu.z then
       local d = math.abs(p.x - eu.x) + math.abs(p.y - eu.y)
-      if d < dist then melhor, dist = {x = p.x, y = p.y, z = eu.z}, d end
+      if d > 1 and d < dist then melhor, dist = {x = p.x, y = p.y, z = eu.z}, d end
     end
   end
   if melhor then pcall(function() player:autoWalk(melhor) end) end
@@ -759,7 +765,10 @@ local salvoEm = -5000
 local expUlt, expEm, semExp = nil, now, 0
 
 -- target que aprende: copia os ajustes da primeira entrada e salva
+local jaSabe = {}
 Up.aprender = function(n)
+  if jaSabe[n] then return end
+  jaSabe[n] = true
   pcall(function()
     local lista = TargetBot.targetList:getChildren()
     for _, w in ipairs(lista) do
@@ -953,9 +962,8 @@ macro(5000, function()
   if tempo >= 600000 or divide.menor and tempo >= 180000 then
     S.cheia[id] = os.time()
     salvar()
-    anotar("hunt " .. id .. " dividida com " .. outro .. ": trocando")
+    anotar("hunt " .. id .. " dividida com " .. outro .. ": termina a volta e troca")
     divide = {}
-    CaveBot.gotoLabel("Volta_" .. id)
   end
 end)
 

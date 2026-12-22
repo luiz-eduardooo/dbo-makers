@@ -92,7 +92,11 @@ TargetBot.Creature.walk = function(creature, config, targets)
     end
   end
 
-  local currentDistance = findPath(pos, cpos, 10, {ignoreCreatures=true, ignoreNonPathable=true, ignoreCost=true})
+  -- colado no alvo: nao precisa calcular caminho
+  local colado = math.max(math.abs(cpos.x - pos.x), math.abs(cpos.y - pos.y)) <= 1
+  if not colado and player:isWalking() then return end
+  local currentDistance = colado and {0} or findPath(pos, cpos, 10, {ignoreCreatures=true, ignoreNonPathable=true, ignoreCost=true})
+  if not currentDistance then return end
   if config.chase and (creature:getHealthPercent() < 30 or not config.keepDistance) then
     if #currentDistance > 1 then
       return TargetBot.walkTo(cpos, 10, {ignoreNonPathable=true, precision=1})
