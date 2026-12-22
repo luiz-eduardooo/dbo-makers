@@ -229,6 +229,21 @@ CaveBot.registerAction("goto", "green", function(value, retries, prev)
     return "retry"
   end
 
+  -- monstro colado, o mais perto do ponto
+  local bloqueio, perto
+  for _, spec in ipairs(getSpectators()) do
+    if spec:isMonster() and spec:getType() ~= 3 and getDistanceBetween(playerPos, spec:getPosition()) <= 1 then
+      local dist = getDistanceBetween(pos, spec:getPosition())
+      if not perto or dist < perto then bloqueio, perto = spec, dist end
+    end
+  end
+  -- ponto na tela, sem passagem e com monstro colado: esta tampado, mata em vez de procurar caminho
+  if bloqueio and math.abs(pos.x-playerPos.x) <= 7 and math.abs(pos.y-playerPos.y) <= 5 and retries < 40 then
+    if not g_game.getAttackingCreature() then g_game.attack(bloqueio) end
+    CaveBot.delay(500)
+    return "retry"
+  end
+
   -- caminho guia, sem contar monstros: quando existe, a busca para assim que chega no ponto
   local longe = math.max(math.abs(pos.x-playerPos.x), math.abs(pos.y-playerPos.y))
   local chave = playerPos.x .. "," .. playerPos.y .. "," .. playerPos.z .. ">" .. value
@@ -255,14 +270,7 @@ CaveBot.registerAction("goto", "green", function(value, retries, prev)
     return "retry"
   end
 
-  -- tampado: mata o monstro que esta mais perto do ponto e espera, sem procurar caminho de novo
-  local bloqueio, perto
-  for _, spec in ipairs(getSpectators()) do
-    if spec:isMonster() and spec:getType() ~= 3 and getDistanceBetween(playerPos, spec:getPosition()) <= 1 then
-      local dist = getDistanceBetween(pos, spec:getPosition())
-      if not perto or dist < perto then bloqueio, perto = spec, dist end
-    end
-  end
+  -- tampado: mata o monstro e espera, sem procurar caminho de novo
   if bloqueio and not g_game.getAttackingCreature() then g_game.attack(bloqueio) end
   CaveBot.delay(500)
   if retries >= 40 then return false end
