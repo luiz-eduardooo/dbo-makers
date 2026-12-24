@@ -1145,7 +1145,7 @@ local function fugir(vida)
   for _, f in ipairs(FUGAS) do
     if vida <= f[3] and player:getLevel() >= f[2] and now >= (espAte[f[1]] or 0) and now >= (espPula[f[1]] or 0) then
       if espTenta ~= f[1] then espTenta, espDesde = f[1], now end
-      espProx = now + 200
+      espProx = now + 50 -- no ritmo da cura, senao ela toma a vez da fuga
       say(f[1])
       return
     end
@@ -1165,13 +1165,11 @@ macro(1000, "Especiais", function()
   end
 end)
 
-local cura = 0
-macro(100, "Cura", function()
+macro(50, "Cura", function()
   local vida = player:getHealthPercent()
   fugir(vida)
-  if vida > 90 or now < cura then return end
+  if vida > 90 then return end
   say(player:getLevel() >= 175 and "big regeneration" or "regeneration")
-  cura = now + 800
 end)
 
 macro(500, "Buff e speed", function()
